@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>超豪華版アイスクリームクリッカー</title>
+    
+    <style>
+        body { 
+            background-color: #fff0f5; 
+            font-family: 'Helvetica Neue', Arial, sans-serif; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        
+        .game-layout {
+            display: flex;
+            gap: 30px; 
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            max-width: 900px;
+            width: 100%;
+        }
+
+        .left-side {
+            flex: 1;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+        }
+
+        .right-side {
+            flex: 1;
+            background-color: #f6ffed; 
+            border: 1px solid #b7eb8f;
+            padding: 20px;
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        #ice-button {
+            font-size: 110px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            transition: transform 0.1s;
+            display: inline-block;
+            margin: 10px 0;
+        }
+        #ice-button:active {
+            transform: scale(0.9);
+        }
+        
+        .panel {
+            background-color: #fff9e6;
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid #ffe4b5;
+            margin-top: 15px;
+            text-align: center;
+        }
+        
+        .skin-select {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .skin-btn {
+            font-size: 20px;
+            padding: 5px 10px;
+            background: #f0f0f0;
+            border: 2px solid #ccc;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .skin-btn.active {
+            border-color: #ff69b4;
+            background: #ffe4e1;
+        }
+
+        .shop-list {
+            margin-top: 10px;
+            height: 480px; 
+            overflow-y: scroll;
+            border: 1px solid #ffb6c1;
+            padding: 10px;
+            background: #fff;
+            border-radius: 5px;
+            text-align: left;
+        }
+        
+        .shop-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 8px;
+            border-bottom: 1px solid #eee;
+        }
+
+        /* 🏆 ランキング専用のスタイル */
+        .ranking-list {
+            list-style: none;
+            padding: 0;
+            margin: 10px 0 0 0;
+            text-align: left;
+        }
+        .ranking-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 10px;
+            border-bottom: 1px dotted #ccc;
+            font-weight: bold;
+        }
+        .ranking-item:nth-child(1) { color: #gold; background: #fffacd; } /* 1位を目立たせる */
+        
+        button {
+            padding: 8px 15px;
+            font-size: 14px;
+            border-radius: 8px;
+            border: 1px solid #ffb6c1;
+            background-color: #fff;
+            cursor: pointer;
+        }
+        button:disabled {
+            background-color: #ddd;
+            border-color: #ccc;
+            cursor: not-allowed;
+        }
+        h3 {
+            margin-top: 0;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-layout">
+        
+        <!-- 【左側】 メインゲーム・クエスト・ランキング -->
+        <div class="left-side">
+            <h1>メガ・アイスクリッカー</h1>
+            <p style="font-size: 24px; font-weight: bold; margin: 5px 0;">
+                スコア: <span id="score">0</span> コーン
+            </p>
+            <p style="font-size: 14px; color: #666; margin: 0 0 5px 0;">
+                毎秒の自動増加: +<span id="cps">0</span>
+            </p>
+            
+            <button id="ice-button">🍦</button>
+            
+            <div style="font-size: 12px; color: #888; margin-bottom: 10px;">
+                <label><input type="checkbox" id="sound-toggle" checked> クリック音を鳴らす</label>
+            </div>
+
+            <!-- スキン変更 -->
+            <div class="panel">
+                <h3>🎨 スキン変更</h3>
+                <div class="skin-select">
+                    <button class="skin-btn active" onclick="changeSkin('🍦')">🍦</button>
+                    <button class="skin-btn" onclick="changeSkin('🍨')">🍨</button>
+                    <button class="skin-btn" onclick="changeSkin('🍧')">🍧</button>
+                    <button class="skin-btn" onclick="changeSkin('👑')">👑</button>
+                </div>
+            </div>
+            
+            <!-- デイリークエスト -->
+            <div class="panel" style="background-color: #e6f7ff; border-color: #bbaeef;">
+                <h3>📅 本日のクエスト</h3>
+                <p id="quest-text">ロード中...</p>
+                <p>進捗: <span id="quest-progress">0</span> / <span id="quest-target">0</span></p>
+                <button id="claim-reward-btn" disabled>報酬を受け取る</button>
+            </div>
+
+            <!-- 🏆 ハイスコアランキング -->
+            <div class="panel" style="background-color: #f9f0ff; border-color: #d3adf7;">
+                <h3>🏆 マイ・ハイスコア（TOP 5）</h3>
+                <ul class="ranking-list" id="ranking-container">
+                    <!-- ここにランキングが自動生成されます -->
+                </ul>
+                <button onclick="recordCurrentScore()" style="margin-top: 10px; font-size: 12px; padding: 5px 10px;">現在のスコアを記録する</button>
+            </div>
+        </div>
+        
+        <!-- 【右側】 ショップエリア -->
+        <div class="right-side">
+            <h3 style="text-align: center; color: #52c41a;">🛒 超巨大ショップ（全50種）</h3>
+            <div class="shop-list" id="shop-container"></div>
+        </div>
+
+    </div>
+
+    <script>
+        let score = 0;
+        let totalCps = 0;
+        let currentSkin = '🍦';
+        let highScores = []; // ランキング用配列
+
+        let currentQuest = null;
+        let todayClickCount = 0;
+        let questClaimed = false;
+        const questPool = [
+            { id: 1, text: "アイスを50回叩く！", target: 50, reward: 100 },
+            { id: 2, text: "アイスを100回叩く！", target: 100, reward: 300 }
+        ];
+
+        let items = [];
+        const itemNames = ["トッピング", "スプーン", "冷凍庫", "アイス職人", "牛の牧場", "自動工場", "宇宙アイス農場", "異次元ポータル"];
+        
+        for (let i = 1; i <= 50; i++) {
+            let cost = Math.floor(10 * Math.pow(1.4, i));
+            let cps = Math.floor(1 * Math.pow(1.35, i));
+            if (cps < 1) cps = i;
+            let baseName = itemNames[(i - 1) % itemNames.length];
+            items.push({ id: i, name: `Lv.${i} ${baseName}`, cost: cost, cps: cps, count: 0 });
+        }
+
+        const scoreDisplay = document.getElementById('score');
+        const cpsDisplay = document.getElementById('cps');
+        const iceButton = document.getElementById('ice-button');
+        const shopContainer = document.getElementById('shop-container');
+        const soundToggle = document.getElementById('sound-toggle');
+        const rankingContainer = document.getElementById('ranking-container');
+        
+        const questText = document.getElementById('quest-text');
+        const questProgress = document.getElementById('quest-progress');
+        const questTarget = document.getElementById('quest-target');
+        const claimRewardBtn = document.getElementById('claim-reward-btn');
+
+        function playClickSound() {
+            if (!soundToggle.checked) return;
+            const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            oscillator.type = 'sine'; 
+            oscillator.frequency.setValueAtTime(600, audioCtx.currentTime); 
+            gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + 0.1); 
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            oscillator.start();
+            oscillator.stop(audioCtx.currentTime + 0.1);
+        }
+
+        function changeSkin(emoji) {
+            currentSkin = emoji;
+            iceButton.textContent = emoji;
+            document.querySelectorAll('.skin-btn').forEach(btn => {
+                if (btn.textContent.includes(emoji)) btn.classList.add('active');
+                else btn.classList.remove('active');
+            });
+            saveGame();
+        }
+
+        function createShopUI() {
+            shopContainer.innerHTML = '';
+            items.forEach(item => {
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'shop-item';
+                itemDiv.innerHTML = `
+                    <div>
+                        <strong>${item.name}</strong> (所持: <span id="count-${item.id}">0</span>)<br>
+                        <small style="color:#666;">毎秒: +${item.cps} / コスト: <span id="cost-${item.id}">${item.cost}</span></small>
+                    </div>
+                    <button id="btn-${item.id}" onclick="buyItem(${item.id})">購入</button>
+                `;
+                shopContainer.appendChild(itemDiv);
+            });
+        }
+
+        // 🏆 ランキング画面を更新する関数
+        function updateRankingUI() {
+            rankingContainer.innerHTML = '';
+            // 5位までを表示
+            for (let i = 0; i < 5; i++) {
+                const li = document.createElement('li');
+                li.className = 'ranking-item';
+                const scoreText = highScores[i] ? `${highScores[i]} コーン` : '---';
+                li.innerHTML = `<span>${i + 1}位</span> <span>${scoreText}</span>`;
+                rankingContainer.appendChild(li);
+            }
+        }
+
+        // 🏆 現在のスコアを記録する
+        function recordCurrentScore() {
+            if (score === 0) return;
+            highScores.push(score);
+            // スコアの高い順に並び替え
+            highScores.sort((a, b) => b - a);
+            // トップ5だけを残す
+            highScores = highScores.slice(0, 5);
+            
+            localStorage.setItem('mega_highscores', JSON.stringify(highScores));
+            updateRankingUI();
+            alert("現在のスコアをランキングに記録しました！");
+        }
+
+        function buyItem(id) {
+            let item = items.find(i => i.id === id);
+            if (score >= item.cost) {
+                score -= item.cost;
+                item.count++;
+                item.cost = Math.floor(item.cost * 1.5);
+                calculateCps();
+                updateDisplay();
+                saveGame();
+            }
+        }
+
+        function calculateCps() {
+            totalCps = items.reduce((sum, item) => sum + (item.cps * item.count), 0);
+        }
+
+        function initGame() {
+            score = parseInt(localStorage.getItem('mega_score')) || 0;
+            currentSkin = localStorage.getItem('mega_skin') || '🍦';
+            iceButton.textContent = currentSkin;
+            
+            // ランキングデータの読み込み
+            highScores = JSON.parse(localStorage.getItem('mega_highscores')) || [];
+            
+            items.forEach(item => {
+                item.count = parseInt(localStorage.getItem(`mega_item_count_${item.id}`)) || 0;
+                item.cost = parseInt(localStorage.getItem(`mega_item_cost_${item.id}`)) || item.cost;
+            });
+
+            calculateCps();
+            createShopUI();
+            updateRankingUI();
+
+            const today = new Date().toLocaleDateString();
+            const lastSavedDate = localStorage.getItem('mega_lastDate');
+
+            if (lastSavedDate !== today) {
+                const dateSeed = new Date().getDate();
+                currentQuest = questPool[dateSeed % questPool.length];
+                todayClickCount = 0;
+                questClaimed = false;
+                localStorage.setItem('mega_lastDate', today);
+            } else {
+                const savedId = parseInt(localStorage.getItem('mega_questId'));
+                currentQuest = questPool.find(q => q.id === savedId) || questPool[0];
+                todayClickCount = parseInt(localStorage.getItem('mega_clickCount')) || 0;
+                questClaimed = localStorage.getItem('mega_claimed') === 'true';
+            }
+            
+            localStorage.setItem('mega_questId', currentQuest.id);
+            changeSkin(currentSkin);
+            updateDisplay();
+        }
+
+        function saveGame() {
+            localStorage.setItem('mega_score', score);
+            localStorage.setItem('mega_skin', currentSkin);
+            localStorage.setItem('mega_clickCount', todayClickCount);
+            localStorage.setItem('mega_claimed', questClaimed);
+            items.forEach(item => {
+                localStorage.setItem(`mega_item_count_${item.id}`, item.count);
+                localStorage.setItem(`mega_item_cost_${item.id}`, item.cost);
+            });
+        }
+
+        function updateDisplay() {
+            scoreDisplay.textContent = score;
+            cpsDisplay.textContent = totalCps;
+
+            items.forEach(item => {
+                const btn = document.getElementById(`btn-${item.id}`);
+                const costSpan = document.getElementById(`cost-${item.id}`);
+                const countSpan = document.getElementById(`count-${item.id}`);
+                if (btn && costSpan && countSpan) {
+                    btn.disabled = score < item.cost;
+                    costSpan.textContent = item.cost;
+                    countSpan.textContent = item.count;
+                }
+            });
+
+            if (currentQuest) {
+                questText.textContent = currentQuest.text;
+                questTarget.textContent = currentQuest.target;
+                questProgress.textContent = todayClickCount;
+                if (questClaimed) {
+                    claimRewardBtn.textContent = "クリア済み！✨";
+                    claimRewardBtn.disabled = true;
+                } else {
+                    claimRewardBtn.textContent = `報酬を受け取る (+${currentQuest.reward})`;
+                    claimRewardBtn.disabled = todayClickCount < currentQuest.target;
+                }
+            }
+        }
+
+        iceButton.addEventListener('click', () => {
+            score++;
+            playClickSound();
+            if (currentQuest && todayClickCount < currentQuest.target && !questClaimed) {
+                todayClickCount++;
+            }
+            updateDisplay();
+            saveGame();
+        });
+
+        claimRewardBtn.addEventListener('click', () => {
+            if (currentQuest && todayClickCount >= currentQuest.target && !questClaimed) {
+                score += currentQuest.reward;
+                questClaimed = true;
+                updateDisplay();
+                saveGame();
+            }
+        });
+
+        setInterval(() => {
+            if (totalCps > 0) {
+                score += totalCps;
+                updateDisplay();
+                saveGame();
+            }
+        }, 1000);
+
+        initGame();
+    </script>
+</body>
+</html>
